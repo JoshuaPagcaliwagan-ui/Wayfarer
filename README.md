@@ -3,11 +3,6 @@
 ## Group Details
 - **App Name:** Wayfarer
 - **Course / Project:** Mobile Travel Planning Application
-- **Group Members:** *(Fill in your 3–4 group members & student IDs before final submission)*
-  1. Member 1 — Role / GitHub Handle
-  2. Member 2 — Role / GitHub Handle
-  3. Member 3 — Role / GitHub Handle
-  4. Member 4 — Role / GitHub Handle
 
 ---
 
