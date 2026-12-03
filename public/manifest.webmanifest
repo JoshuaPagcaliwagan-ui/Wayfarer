@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "Wayfarer",
+  "short_name": "Wayfarer",
+  "description": "Collaborative travel planning app with daily itineraries, QR trip sharing, traveler matching, and trip reminders.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0F292E",
+  "background_color": "#F8F7F4",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

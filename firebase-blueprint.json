@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Unique username reservation and encrypted email lookup token for username-based sign-in without exposing plaintext PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "encryptedEmail": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "salt": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "encryptedEmail", "salt", "createdAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Publicly discoverable traveler profile excluding email and phone PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "lastName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "usernameLower": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "interests": { "type": "array" },
+        "travelStyles": { "type": "array" },
+        "photoBase64": { "type": "string", "maxLength": 200000 },
+        "bio": { "type": "string", "maxLength": 280 },
+        "homeCity": { "type": "string", "maxLength": 80 },
+        "isDiscoverable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "firstName", "lastName", "username", "usernameLower", "interests", "travelStyles", "photoBase64", "bio", "homeCity", "isDiscoverable", "createdAt", "updatedAt"]
+    },
+    "PrivateProfile": {
+      "title": "PrivateProfile",
+      "description": "Strictly owner-only PII and notification reminder preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "reminderDaysBefore": { "type": "number" },
+        "smsRemindersEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "phone", "reminderDaysBefore", "smsRemindersEnabled", "createdAt", "updatedAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Mutual traveler friendship record linking two user IDs.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "initiatorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "initiatorId", "createdAt"]
+    },
+    "TravelPlan": {
+      "title": "TravelPlan",
+      "description": "Collaborative travel plan with date range, location, optional trip logistics, checklist, daily itinerary, and bounded collaborator list.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownerUsername": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "startDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "endDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "locationName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "locationLat": { "type": "number" },
+        "locationLng": { "type": "number" },
+        "hasCoordinates": { "type": "boolean" },
+        "flightDetails": { "type": "string", "maxLength": 1000 },
+        "accommodation": { "type": "string", "maxLength": 1000 },
+        "notes": { "type": "string", "maxLength": 3000 },
+        "checklist": { "type": "array" },
+        "itinerary": { "type": "array" },
+        "sharedWithUids": { "type": "array" },
+        "sharedUsers": { "type": "array" },
+        "shareCode": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "coverKey": { "type": "string", "enum": ["coastal", "kyoto", "alpine"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ownerName", "ownerUsername", "name", "startDate", "endDate", "locationName", "locationLat", "locationLng", "hasCoordinates", "flightDetails", "accommodation", "notes", "checklist", "itinerary", "sharedWithUids", "sharedUsers", "shareCode", "coverKey", "createdAt", "updatedAt"]
+    },
+    "TripShareToken": {
+      "title": "TripShareToken",
+      "description": "Share token referenced by QR codes so invitees can preview trip metadata and join securely.",
+      "type": "object",
+      "properties": {
+        "shareCode": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "planName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "startDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "endDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "locationName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shareCode", "planId", "ownerId", "ownerName", "planName", "startDate", "endDate", "locationName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/usernameClaims/{usernameLower}": {
+      "schema": { "$ref": "#/entities/UsernameClaim" },
+      "description": "Unique username reservation and encrypted email lookup"
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public traveler profiles without PII"
+    },
+    "/privateProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateProfile" },
+      "description": "Owner-only PII and reminder preferences"
+    },
+    "/friendships/{pairId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Symmetric friendship edges between two travelers"
+    },
+    "/travelPlans/{planId}": {
+      "schema": { "$ref": "#/entities/TravelPlan" },
+      "description": "User travel plans, itineraries, checklists, and shared collaborators"
+    },
+    "/tripShareTokens/{shareCode}": {
+      "schema": { "$ref": "#/entities/TripShareToken" },
+      "description": "QR share token lookup linking shareCode to travelPlan"
+    }
+  }
+}

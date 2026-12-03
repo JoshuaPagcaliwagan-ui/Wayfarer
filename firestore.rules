@@ -1,0 +1,350 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsernameId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 30 && id.matches('^[a-z0-9_]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (
+        arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 60)
+      );
+    }
+
+    function isValidUsernameClaim(data) {
+      return data.keys().hasAll(['uid', 'username', 'encryptedEmail', 'salt', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'username', 'encryptedEmail', 'salt', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidString(data.username, 3, 30)
+        && isValidString(data.encryptedEmail, 1, 512)
+        && isValidString(data.salt, 1, 128)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'firstName', 'lastName', 'username', 'usernameLower',
+          'interests', 'travelStyles', 'photoBase64', 'bio', 'homeCity',
+          'isDiscoverable', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'firstName', 'lastName', 'username', 'usernameLower',
+          'interests', 'travelStyles', 'photoBase64', 'bio', 'homeCity',
+          'isDiscoverable', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && isValidString(data.firstName, 1, 60)
+        && isValidString(data.lastName, 1, 60)
+        && isValidString(data.username, 3, 30)
+        && isValidUsernameId(data.usernameLower)
+        && isValidStringList(data.interests, 15)
+        && isValidStringList(data.travelStyles, 10)
+        && isValidString(data.photoBase64, 0, 200000)
+        && isValidString(data.bio, 0, 280)
+        && isValidString(data.homeCity, 0, 80)
+        && data.isDiscoverable is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'phone', 'reminderDaysBefore',
+          'smsRemindersEnabled', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'phone', 'reminderDaysBefore',
+          'smsRemindersEnabled', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && isValidString(data.email, 3, 160)
+        && isValidString(data.phone, 0, 32)
+        && data.reminderDaysBefore is number
+        && data.reminderDaysBefore >= 0
+        && data.reminderDaysBefore <= 90
+        && data.smsRemindersEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriendship(data) {
+      return data.keys().hasAll(['memberUids', 'initiatorId', 'createdAt'])
+        && data.keys().hasOnly(['memberUids', 'initiatorId', 'createdAt'])
+        && data.memberUids is list
+        && data.memberUids.size() == 2
+        && data.memberUids[0] is string
+        && data.memberUids[1] is string
+        && data.memberUids[0] != data.memberUids[1]
+        && request.auth.uid in data.memberUids
+        && isValidId(data.initiatorId)
+        && data.initiatorId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTravelPlan(data, planId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'ownerName', 'ownerUsername', 'name',
+          'startDate', 'endDate', 'locationName', 'locationLat', 'locationLng',
+          'hasCoordinates', 'flightDetails', 'accommodation', 'notes',
+          'checklist', 'itinerary', 'sharedWithUids', 'sharedUsers',
+          'shareCode', 'coverKey', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'ownerName', 'ownerUsername', 'name',
+          'startDate', 'endDate', 'locationName', 'locationLat', 'locationLng',
+          'hasCoordinates', 'flightDetails', 'accommodation', 'notes',
+          'checklist', 'itinerary', 'sharedWithUids', 'sharedUsers',
+          'shareCode', 'coverKey', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == planId
+        && isValidId(data.ownerId)
+        && isValidString(data.ownerName, 1, 120)
+        && isValidString(data.ownerUsername, 3, 30)
+        && isValidString(data.name, 1, 120)
+        && isValidString(data.startDate, 10, 10)
+        && isValidString(data.endDate, 10, 10)
+        && isValidString(data.locationName, 1, 180)
+        && data.locationLat is number
+        && data.locationLng is number
+        && data.hasCoordinates is bool
+        && isValidString(data.flightDetails, 0, 1000)
+        && isValidString(data.accommodation, 0, 1000)
+        && isValidString(data.notes, 0, 3000)
+        && data.checklist is list
+        && data.checklist.size() <= 50
+        && (data.checklist.size() == 0 || data.checklist[0] is map)
+        && data.itinerary is list
+        && data.itinerary.size() <= 120
+        && (data.itinerary.size() == 0 || data.itinerary[0] is map)
+        && isValidStringList(data.sharedWithUids, 25)
+        && data.sharedUsers is list
+        && data.sharedUsers.size() <= 25
+        && (data.sharedUsers.size() == 0 || data.sharedUsers[0] is map)
+        && isValidId(data.shareCode)
+        && data.shareCode.size() >= 8
+        && data.coverKey in ['coastal', 'kyoto', 'alpine']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTripShareToken(data, shareCode) {
+      return data.keys().hasAll([
+          'shareCode', 'planId', 'ownerId', 'ownerName',
+          'planName', 'startDate', 'endDate', 'locationName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'shareCode', 'planId', 'ownerId', 'ownerName',
+          'planName', 'startDate', 'endDate', 'locationName', 'createdAt'
+        ])
+        && isValidId(data.shareCode)
+        && data.shareCode == shareCode
+        && data.shareCode.size() >= 8
+        && isValidId(data.planId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.ownerName, 1, 120)
+        && isValidString(data.planName, 1, 120)
+        && isValidString(data.startDate, 10, 10)
+        && isValidString(data.endDate, 10, 10)
+        && isValidString(data.locationName, 1, 180)
+        && data.createdAt is timestamp;
+    }
+
+    // Username reservation & encrypted login lookup (no plaintext PII)
+    match /usernameClaims/{usernameLower} {
+      allow get: if isValidUsernameId(usernameLower);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidUsernameId(usernameLower)
+        && isValidUsernameClaim(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidUsernameId(usernameLower)
+        && existing().uid == request.auth.uid
+        && isValidUsernameClaim(incoming())
+        && incoming().uid == existing().uid
+        && incoming().username == existing().username
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['encryptedEmail', 'salt']);
+      allow delete: if false;
+    }
+
+    // Public traveler profiles (no email or phone PII)
+    match /publicProfiles/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && (isOwner(userId) || (resource != null && existing().isDiscoverable == true));
+      allow list: if isSignedIn()
+        && (resource.data.uid == request.auth.uid || resource.data.isDiscoverable == true);
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().username == existing().username
+        && incoming().usernameLower == existing().usernameLower
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'firstName', 'lastName', 'interests', 'travelStyles',
+          'photoBase64', 'bio', 'homeCity', 'isDiscoverable', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Strictly owner-only private PII & reminder preferences
+    match /privateProfiles/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPrivateProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPrivateProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'phone', 'reminderDaysBefore', 'smsRemindersEnabled', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Symmetric friendships
+    match /friendships/{pairId} {
+      allow get: if isSignedIn()
+        && isValidId(pairId)
+        && (
+          resource == null
+            ? (pairId.matches('^' + request.auth.uid + '_[a-zA-Z0-9_\\-]+$')
+              || pairId.matches('^[a-zA-Z0-9_\\-]+_' + request.auth.uid + '$'))
+            : request.auth.uid in existing().memberUids
+        );
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.memberUids;
+      allow create: if isSignedIn()
+        && isValidId(pairId)
+        && isValidFriendship(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isValidId(pairId)
+        && resource != null
+        && request.auth.uid in existing().memberUids;
+    }
+
+    // Travel plans
+    match /travelPlans/{planId} {
+      allow get: if isSignedIn()
+        && isValidId(planId)
+        && resource != null
+        && (existing().ownerId == request.auth.uid || request.auth.uid in existing().sharedWithUids);
+      allow list: if isSignedIn()
+        && (resource.data.ownerId == request.auth.uid || request.auth.uid in resource.data.sharedWithUids);
+      allow create: if isSignedIn()
+        && isValidId(planId)
+        && isValidTravelPlan(incoming(), planId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(planId)
+        && isValidTravelPlan(incoming(), planId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().ownerUsername == existing().ownerUsername
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Owner can edit all trip fields, itinerary, checklist, and collaborator list
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerName', 'name', 'startDate', 'endDate', 'locationName',
+              'locationLat', 'locationLng', 'hasCoordinates', 'flightDetails',
+              'accommodation', 'notes', 'checklist', 'itinerary',
+              'sharedWithUids', 'sharedUsers', 'coverKey', 'updatedAt'
+            ])
+          )
+          ||
+          // Tier 2: Invitee joining via valid QR share token (can only append themselves)
+          (
+            !(request.auth.uid in existing().sharedWithUids)
+            && request.auth.uid != existing().ownerId
+            && request.auth.uid in incoming().sharedWithUids
+            && incoming().sharedWithUids.hasAll(existing().sharedWithUids)
+            && incoming().sharedWithUids.size() == existing().sharedWithUids.size() + 1
+            && incoming().sharedWithUids[existing().sharedWithUids.size()] == request.auth.uid
+            && incoming().sharedUsers.size() == existing().sharedUsers.size() + 1
+            && incoming().sharedUsers[existing().sharedUsers.size()] is map
+            && incoming().sharedUsers[existing().sharedUsers.size()].uid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'sharedWithUids', 'sharedUsers', 'updatedAt'
+            ])
+            && exists(/databases/$(database)/documents/tripShareTokens/$(existing().shareCode))
+          )
+        );
+      allow delete: if isSignedIn()
+        && isValidId(planId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // QR share tokens
+    match /tripShareTokens/{shareCode} {
+      allow get: if isSignedIn() && isValidId(shareCode);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(shareCode)
+        && isValidTripShareToken(incoming(), shareCode)
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/travelPlans/$(incoming().planId))
+        && getAfter(/databases/$(database)/documents/travelPlans/$(incoming().planId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isValidId(shareCode)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

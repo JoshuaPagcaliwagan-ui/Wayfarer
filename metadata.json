@@ -1,0 +1,6 @@
+{
+  "name": "Wayfarer",
+  "description": "Mobile-first collaborative travel planning app with daily itineraries, interactive location picking, QR code trip sharing, traveler matching, and trip reminders.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
